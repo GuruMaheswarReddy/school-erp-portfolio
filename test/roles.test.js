@@ -1,0 +1,61 @@
+import {test,before,after} from 'node:test';
+import assert from 'node:assert/strict';
+import {createApp} from '../server/app.js';
+
+let server,base;
+before(async()=>{await new Promise(resolve=>{server=createApp().listen(0,'127.0.0.1',resolve);});base='http://127.0.0.1:'+server.address().port+'/api';});
+after(()=>new Promise(resolve=>server.close(resolve)));
+const request=(path,method='GET',body,token)=>fetch(base+path,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{})});
+const login=async(username,password)=>{const r=await request('/login','POST',{username,password});assert.equal(r.status,200);return r.json();};
+test('role boundaries: admin manages records, teacher sees only class, student sees self',async()=>{
+  assert.equal((await request('/students?date=2026-12-26')).status,401);
+  assert.equal((await request('/login','POST',{username:'admin',password:'wrong'})).status,401);
+  const admin=await login('admin','demo1234'), teacher=await login('teacher','teacher1234'), student=await login('student','student1234');
+  assert.equal(admin.user.role,'admin');assert.equal(teacher.user.role,'teacher');assert.equal(student.user.role,'student');
+  const list=async(t)=>await (await request('/students?date=2026-12-26','GET',null,t)).json();
+  assert.equal((await list(admin.token)).length,4);assert.equal((await list(teacher.token)).length,2);assert.deepEqual((await list(student.token)).map(s=>s.id),[1]);
+  assert.equal((await request('/accounts','GET',null,teacher.token)).status,403);
+  assert.equal((await request('/accounts','GET',null,student.token)).status,403);
+  assert.equal((await request('/students','POST',{name:'Unauthorized',grade:'Grade 8',email:'x@example.test'},teacher.token)).status,403);
+  assert.equal((await request('/attendance/2','PUT',{date:'2026-12-26',status:'Present'},teacher.token)).status,403);
+  assert.equal((await request('/attendance/1','PUT',{date:'2026-12-26',status:'Present'},student.token)).status,403);
+  assert.equal((await request('/attendance/1','PUT',{date:'2026-12-26',status:'Present'},teacher.token)).status,200);
+  assert.equal((await list(student.token))[0].status,'Present');
+  assert.equal((await request('/students/2/history','GET',null,student.token)).status,403);
+  assert.deepEqual(await (await request('/students/1/history','GET',null,student.token)).json(),[{date:'2026-12-26',status:'Present'}]);
+});
+test('super admin manages a student and their linked account; password reset revokes sessions',async()=>{
+  const {token}=await login('admin','demo1234');
+  const payload={name:'New Demo',grade:'Grade 9',email:'new@example.test'};
+  const created=await request('/students','POST',payload,token);assert.equal(created.status,201);const s=await created.json();
+  assert.equal((await request('/students/'+s.id,'PUT',{...payload,name:'Edited Demo'},token)).status,200);
+  const account=await request('/accounts','POST',{name:'Edited Demo',username:'newstudent',role:'student',student_id:s.id,password:'temporary123'},token);assert.equal(account.status,201);const a=await account.json();assert.equal(a.password_hash,undefined);
+  const first=await login('newstudent','temporary123');
+  assert.equal((await request('/accounts/'+a.id,'PUT',{name:'Edited Demo',password:'changed12345'},token)).status,200);
+  assert.equal((await request('/me','GET',null,first.token)).status,401);
+  const second=await login('newstudent','changed12345');
+  assert.equal((await request('/students/'+s.id,'DELETE',null,token)).status,204);
+  assert.equal((await request('/me','GET',null,second.token)).status,401);
+});
+test('class assignments: teacher publishes, student marks complete, other classes blocked',async()=>{
+  const teacher=await login('teacher','teacher1234'),student=await login('student','student1234'),admin=await login('admin','demo1234');
+  const result=await request('/assignments','POST',{title:'Read chapter',description:'Read pages 1–3',grade:'Grade 9',due_date:'2027-01-10'},teacher.token);assert.equal(result.status,201);const a=await result.json();assert.equal(a.grade,'Grade 8');
+  const other=await (await request('/assignments','POST',{title:'Other class',description:'Only grade 9',grade:'Grade 9',due_date:'2027-01-10'},admin.token)).json();
+  assert.equal((await request('/assignments/'+other.id+'/completion','PUT',{completed:true},student.token)).status,404);
+  assert.equal((await request('/assignments/'+a.id+'/completion','PUT',{completed:true},student.token)).status,200);
+  const list=await (await request('/assignments','GET',null,student.token)).json();assert.equal(list.find(x=>x.id===a.id).completed,true);assert.equal(list.some(x=>x.id===other.id),false);
+  const staffList=await (await request('/assignments','GET',null,teacher.token)).json();assert.equal(staffList.find(x=>x.id===a.id).submission_count,1);
+  assert.equal((await request('/assignments/'+a.id,'DELETE',null,student.token)).status,403);
+  assert.equal((await request('/assignments/'+a.id,'DELETE',null,teacher.token)).status,204);
+});
+test('teacher account creation, reassignment and revocation take effect on API',async()=>{
+  const admin=await login('admin','demo1234');
+  const r=await request('/accounts','POST',{name:'Teacher Demo',username:'teacher2',role:'teacher',grade:'Grade 9',password:'teacher2345'},admin.token);
+  assert.equal(r.status,201);const a=await r.json();const t=await login('teacher2','teacher2345');
+  const getList=async()=>await (await request('/students?date=2026-12-26','GET',null,t.token)).json();
+  assert.deepEqual((await getList()).map(s=>s.grade),['Grade 9']);
+  assert.equal((await request('/accounts/'+a.id,'PUT',{name:'Teacher Demo',grade:'Grade 10'},admin.token)).status,200);
+  assert.deepEqual((await getList()).map(s=>s.grade),['Grade 10']);
+  assert.equal((await request('/accounts/'+a.id,'DELETE',null,admin.token)).status,204);
+  assert.equal((await request('/me','GET',null,t.token)).status,401);
+});
