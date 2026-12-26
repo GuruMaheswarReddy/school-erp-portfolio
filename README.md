@@ -2,6 +2,33 @@
 
 A personal, AI-assisted full-stack learning project with three separate portals. All initial records are fictional. This is not a production school system or client code.
 
+## Screenshots
+
+Captured from the running local demo using fictional students and sample role accounts. The images show real application screens, not design mockups.
+
+![Super Admin dashboard - all grades, attendance and student records](docs/screenshots/super-admin-dashboard.png)
+
+| Teacher portal — assigned grade only | Student portal — personal profile and attendance |
+|---|---|
+| ![Teacher dashboard](docs/screenshots/teacher-dashboard.png) | ![Student dashboard](docs/screenshots/student-dashboard.png) |
+
+<details>
+<summary>More screenshots: role login, account management and assignment completion</summary>
+
+### Role-based sign-in
+
+![Role-based login](docs/screenshots/login.png)
+
+### Admin account management
+
+![Create and manage teacher and student accounts](docs/screenshots/super-admin-accounts.png)
+
+### Student assignment completion
+
+![Student marks a class assignment complete](docs/screenshots/student-assignments.png)
+
+</details>
+
 ## Working features
 
 | Role | Permissions and workflows |
@@ -55,6 +82,12 @@ npm run build
 Automated tests cover role/grade isolation, invalid credentials, CRUD, account password reset and revocation, attendance history and assignment completion. GitHub Actions runs the tests and production build, including real MySQL integration tests against a temporary MySQL service with its trusted certificate.
 
 ## Architecture
+
+![Classroom architecture: role portals through the React frontend and Express REST API to MySQL or in-memory storage](docs/architecture.svg)
+
+The browser sends JSON REST requests to the Express API. The server checks the session, role and grade permissions before using a shared repository interface. MySQL stores persistent records; the local demo uses an in-memory repository. Both storage modes keep the same API. GitHub Actions verifies the API, MySQL integration and frontend build.
+
+
 
 React forms/dashboards → Express REST API → role and class authorization → repository → MySQL or an in-memory demo repository. The repository interface allows API tests without a database. The database uses parameterised queries, unique keys and foreign-key relationships.
 

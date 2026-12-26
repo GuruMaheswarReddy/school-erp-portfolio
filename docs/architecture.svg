@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="880" viewBox="0 0 1200 880" role="img" aria-labelledby="title desc">
+<title id="title">Classroom School ERP system architecture</title>
+<desc id="desc">Three role portals share a React frontend. JSON REST requests reach Express, which checks sessions and role and grade permissions. The repository uses either a persistent MySQL database or temporary fictional in-memory records. GitHub Actions runs API tests and builds the frontend.</desc>
+<defs>
+  <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#16808d"/></marker>
+  <style>text{font-family:Arial,sans-serif;fill:#123245}.title{font-size:29px;font-weight:700}.subtitle{font-size:15px;fill:#526e7b}.label{font-size:19px;font-weight:700}.detail{font-size:15px;fill:#4b6773}.small{font-size:13px;fill:#526e7b}.white{fill:#fff}.teal{fill:#0e6975}.section{font-size:12px;letter-spacing:2px;font-weight:700;fill:#0e6975}.line{stroke:#16808d;stroke-width:2.5;fill:none;stroke-linecap:round;stroke-linejoin:round}.box{fill:#fff;stroke:#cadce0;stroke-width:1.5}</style>
+</defs>
+<rect width="1200" height="880" rx="24" fill="#f1f6f7"/>
+<rect x="0" y="0" width="1200" height="106" rx="24" fill="#113346"/>
+<rect x="0" y="76" width="1200" height="30" fill="#113346"/>
+<text x="36" y="44" class="title white">CLASSROOM | System architecture</text>
+<text x="36" y="75" font-size="15" fill="#bfe2e5" style="fill:#bfe2e5">React + Express + MySQL  •  Role-based school ERP portfolio demo</text>
+<text x="36" y="135" class="section">USER PORTALS</text>
+<rect x="36" y="151" width="350" height="83" rx="13" class="box"/>
+<rect x="425" y="151" width="350" height="83" rx="13" class="box"/>
+<rect x="814" y="151" width="350" height="83" rx="13" class="box"/>
+<text x="55" y="184" class="label">Super Admin</text><text x="55" y="210" class="detail">All grades • Accounts • Student CRUD</text>
+<text x="444" y="184" class="label">Teacher</text><text x="444" y="210" class="detail">Assigned grade • Attendance • Assignments</text>
+<text x="833" y="184" class="label">Student</text><text x="833" y="210" class="detail">Own records • Class assignments</text>
+<path class="line" d="M211 234 V250 H600 M989 234 V250 H600 M600 234 V267" marker-end="url(#arrow)"/>
+<rect x="160" y="274" width="880" height="96" rx="14" fill="#dceff1" stroke="#8fc3c9" stroke-width="1.5"/>
+<text x="190" y="306" class="section">FRONTEND</text><text x="190" y="333" class="label">React + Vite</text><text x="190" y="352" class="detail">Role dashboards, forms, responsive UI, API client and CSV download</text>
+<path class="line" d="M600 370 V413" marker-end="url(#arrow)"/><text x="616" y="396" class="small">JSON REST requests + bearer token</text>
+<rect x="160" y="421" width="880" height="126" rx="14" fill="#fff" stroke="#8fc3c9" stroke-width="1.5"/>
+<text x="190" y="454" class="section">BACKEND</text><text x="190" y="480" class="label">Node.js / Express REST API</text>
+<text x="190" y="505" class="detail">Authenticate with scrypt password hashes; issue expiring in-memory sessions</text>
+<text x="190" y="527" class="detail">Validate input • limit login attempts • enforce server-side role and grade permissions</text>
+<path class="line" d="M600 547 V576" marker-end="url(#arrow)"/>
+<rect x="340" y="584" width="520" height="65" rx="12" fill="#113346"/>
+<text x="600" y="611" class="label white" text-anchor="middle">Repository interface</text><text x="600" y="632" font-size="14" text-anchor="middle" style="fill:#bfe2e5">Select storage via MYSQL_URL configuration</text>
+<path class="line" d="M600 649 V666 H301 V685" marker-end="url(#arrow)"/><path class="line" d="M600 666 H899 V685" marker-end="url(#arrow)"/>
+<rect x="36" y="692" width="530" height="101" rx="13" class="box"/>
+<text x="57" y="724" class="label teal">MySQL (persistent)</text><text x="57" y="749" class="detail">Students, portal accounts, attendance, assignments, completions</text><text x="57" y="773" class="small">Parameterized SQL • unique constraints • foreign keys</text>
+<rect x="634" y="692" width="530" height="101" rx="13" class="box"/>
+<text x="655" y="724" class="label teal">In-memory repository (demo)</text><text x="655" y="749" class="detail">Fictional sample students and role accounts</text><text x="655" y="773" class="small">Resets when the server restarts • no database required</text>
+<rect x="36" y="811" width="1128" height="44" rx="10" fill="#dceff1"/>
+<text x="56" y="839" class="label" font-size="17" style="font-size:17px">GitHub Actions</text><text x="220" y="839" class="detail">API and role-isolation tests  →  temporary MySQL integration tests  →  production frontend build</text>
+</svg>
