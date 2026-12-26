@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 import {downloadAttendance} from './attendance-export.js';
+import {requestJson} from './api-client.js';
 
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
 const grades=Array.from({length:12},(_,i)=>'Grade '+(i+1));
@@ -25,12 +26,18 @@ function App(){
   const [busy,setBusy]=useState(false),[showAdd,setShowAdd]=useState(false),[editId,setEditId]=useState(null),[editAccount,setEditAccount]=useState(null),[tab,setTab]=useState('Overview');
   const [historyStudent,setHistoryStudent]=useState(null);
   const isAdmin=user?.role==='admin', isStudent=user?.role==='student';
+  const activeToken=useRef('');
+  function clearSession(){
+    activeToken.current='';
+    setToken('');setUser(null);setPw('');setStudents([]);setAccounts([]);setAssignments([]);setHistory([]);
+    setHistoryStudent(null);setShowAdd(false);setQuery('');setEditId(null);setEditAccount(null);setTab('Overview');
+    setForm(initialStudent);setAccountForm(initialAccount);setAssignmentForm(initialAssignment);
+  }
   async function api(path,options={}){
-    const r=await fetch('/api'+path,{...options,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...options.headers}});
-    if(r.status===204)return;
-    const data=await r.json();
-    if(!r.ok)throw new Error(data.error||'Request failed');
-    return data;
+    return requestJson(path,options,token,expiredToken=>{
+      // An old response must never sign out a newly authenticated user.
+      if(activeToken.current===expiredToken)clearSession();
+    });
   }
   async function run(fn,message=''){
     setBusy(true);setError('');setNotice('');
@@ -48,12 +55,12 @@ function App(){
     e.preventDefault();
     await run(async()=>{
       const data=await api('/login',{method:'POST',body:JSON.stringify({username,password:pw})});
-      setToken(data.token);setUser(data.user);setPw('');setTab('Overview');
+      activeToken.current=data.token;setToken(data.token);setUser(data.user);setPw('');setTab('Overview');
       setStudents([]);setAccounts([]);setAssignments([]);setHistory([]);setHistoryStudent(null);setShowAdd(false);setQuery('');setEditId(null);setEditAccount(null);
     });
   }
   async function logout(){
-    await run(async()=>{await api('/logout',{method:'POST'});setToken('');setUser(null);setStudents([]);setAccounts([]);setAssignments([]);setHistory([]);});
+    await run(async()=>{await api('/logout',{method:'POST'});clearSession();});
   }
   async function saveStudent(e){
     e.preventDefault();
