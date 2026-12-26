@@ -2,6 +2,7 @@ import express from 'express';
 import { randomBytes } from 'node:crypto';
 import { memoryRepository } from './repository.js';
 import { hashPassword, checkPassword, publicAccount } from './accounts.js';
+import { createLoginLimiter } from './login-limiter.js';
 
 const validDate = value => typeof value==='string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0,10)===value;
 const grades=Array.from({length:12},(_,i)=>'Grade '+(i+1));
@@ -9,7 +10,7 @@ const clean=(v,max)=>typeof v==='string'&&v.trim()&&v.trim().length<=max?v.trim(
 const validPassword=p=>typeof p==='string'&&p.length>=10&&p.length<=128;
 const fail=(res,status,error)=>res.status(status).json({error});
 
-export function createApp({repository=memoryRepository(),password='demo1234',demo=true}={}) {
+export function createApp({repository=memoryRepository(),password='demo1234',demo=true,loginLimiter=createLoginLimiter()}={}) {
   const app=express(), sessions=new Map();
   const adminHash=hashPassword(password);
   const admin={id:0,username:'admin',name:'School Administrator',role:'admin',grade:null,student_id:null};
@@ -17,6 +18,12 @@ export function createApp({repository=memoryRepository(),password='demo1234',dem
   app.use(express.json({limit:'10kb'}));
   app.get('/api/health',(_,res)=>res.json({ok:true,mode:demo?'demo':'mysql'}));
   app.post('/api/login',async(req,res)=>{
+    // Use the direct peer IP; do not trust a spoofable forwarded header.
+    const attempt=loginLimiter.consume(req.ip || req.socket.remoteAddress || 'unknown');
+    if(!attempt.allowed){
+      res.set('Retry-After',String(attempt.retryAfter));
+      return fail(res,429,'Too many login attempts. Please wait and try again.');
+    }
     const {username,password:pw}=req.body||{};
     if(typeof username!=='string'||username.length>40||typeof pw!=='string')return fail(res,401,'Invalid username or password');
     const account=username==='admin'?{...admin,password_hash:adminHash}:await repository.account(username);
