@@ -30,7 +30,7 @@ Open the Vite URL (normally http://localhost:5173). Use admin / demo1234. Demo d
 
 ## MySQL mode
 
-Create an empty local MySQL database, run database/schema.sql within it (only fictional seed data), then copy .env.example to .env. Set MYSQL_URL to your local database connection string and ADMIN_PASSWORD to a strong password at least 12 characters. Restart the server. Keep .env out of Git. The server listens only on localhost; production hosting would require secure HTTPS, persistent session/rate-limit controls, role design and operational hardening. This is a learning demo, not a production school system.
+Create an empty local MySQL database, run database/schema.sql within it (only fictional seed data), then copy .env.example to .env. Set MYSQL_URL to your local database connection string and ADMIN_PASSWORD to a strong password at least 12 characters. If MySQL requires TLS, set MYSQL_CA_FILE to the trusted CA certificate file and use the server hostname matching its certificate in MYSQL_URL. Restart the server. Keep .env out of Git. The server listens only on localhost; production hosting would require secure HTTPS, persistent session/rate-limit controls, role design and operational hardening. This is a learning demo, not a production school system.
 
 ## Test and build
 
@@ -44,7 +44,7 @@ The built frontend is served at http://localhost:3001.
 
 ## Architecture
 
-React form and dashboard → JSON REST requests → Express validation and authentication → repository → MySQL (or in-memory demo). The repository interface allows the same API tests to run without a database service.
+React form and dashboard → JSON REST requests → Express validation and authentication → repository → MySQL (or in-memory demo). The repository interface allows API tests to run without a database service. A separate MySQL integration test runs in CI against a disposable MySQL 8.4 service using its trusted CA.
 
 | Method | Endpoint | Purpose |
 |---|---|---|

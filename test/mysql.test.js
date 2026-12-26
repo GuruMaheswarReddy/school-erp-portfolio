@@ -6,9 +6,11 @@ import { mysqlRepository } from '../server/repository.js';
 
 test('MySQL repository persists attendance and enforces student foreign keys', {skip:!process.env.TEST_MYSQL_URL}, async()=>{
  const url=process.env.TEST_MYSQL_URL;
- const connection=await mysql.createConnection({uri:url,multipleStatements:true});
+ const ca=process.env.TEST_MYSQL_CA_FILE ? await readFile(process.env.TEST_MYSQL_CA_FILE,'utf8') : undefined;
+ const options={uri:url,...(ca?{ssl:{ca,rejectUnauthorized:true}}:{})};
+ const connection=await mysql.createConnection({...options,multipleStatements:true});
  try{await connection.query(await readFile(new URL('../database/schema.sql',import.meta.url),'utf8'));}finally{await connection.end();}
- const repo=mysqlRepository(url);
+ const repo=mysqlRepository({...options});
  let student;
  try {
   student=await repo.add({name:'Integration Demo',grade:'Grade 8',email:'integration-'+Date.now()+'@example.test'});

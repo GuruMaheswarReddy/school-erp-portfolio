@@ -24,7 +24,10 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - name: Trust the ephemeral MySQL container CA
+        run: docker cp ${{ job.services.mysql.id }}:/var/lib/mysql/ca.pem "${{ runner.temp }}/school-mysql-ca.pem"
       - run: npm test
         env:
+          TEST_MYSQL_CA_FILE: ${{ runner.temp }}/school-mysql-ca.pem
           TEST_MYSQL_URL: mysql://root:temporary_ci_password@127.0.0.1:${{ job.services.mysql.ports[3306] }}/school_demo
       - run: npm run build
